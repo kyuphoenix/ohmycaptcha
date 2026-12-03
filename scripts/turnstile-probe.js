@@ -14,6 +14,12 @@
  *   node scripts/turnstile-probe.js
  *   BASE_URL=https://captcha.example.com CLIENT_KEY=xxx node scripts/turnstile-probe.js
  *
+ *   # 只打真实站点，几秒出结果（跳过探测页与 1x/2x 那 2 分钟）
+ *   ONLY_TARGET=1 TARGET_URL=https://某页面/ TARGET_SITEKEY=0x0 node scripts/turnstile-probe.js
+ *
+ *   # 带真实站点，但仍然跑完整套检查（真实站点会排在前面）
+ *   TARGET_URL=https://某页面/ TARGET_SITEKEY=0x0 node scripts/turnstile-probe.js
+ *
  * 依赖：Node.js >= 18（内置 fetch），无第三方包。
  */
 
@@ -52,6 +58,9 @@ const CONFIG = {
   TARGET_URL: process.env.TARGET_URL || '',
   TARGET_SITEKEY: process.env.TARGET_SITEKEY || '0x00000000000000000000AA',
 
+  // 只打真实站点：跳过探测页与 1x/2x 测试，几秒内出结果
+  ONLY_TARGET: process.env.ONLY_TARGET === '1',
+
   // ── 轮询 ──────────────────────────────────────────────────────────────────
   POLL_INTERVAL_MS: 3000,
   // 服务端内部 captcha_retries=3，失败任务要 1.5~2 分钟才出结论
@@ -86,8 +95,14 @@ const bold = (s) => c('1', s);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function section(title) {
+function banner(title) {
   console.log(`\n${bold('── ' + title + ' ' + '─'.repeat(Math.max(0, 58 - title.length)))}`);
+}
+
+let stepNo = 0;
+function section(title) {
+  stepNo += 1;
+  banner(`${stepNo}. ${title}`);
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -265,29 +280,23 @@ function isNavigationFailure(text) {
   return NAV_FAIL_RE.test(String(text || ''));
 }
 
-/** 私网 / 回环地址：公网服务访问不到 */
-function isPrivateHost(host) {
-  if (!host) return false;
-  if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return true;
-  const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(host);
-  if (!m) return false;
-  const a = Number(m[1]);
-  const b = Number(m[2]);
-  return (
-    a === 10 ||
-    a === 127 ||
-    (a === 192 && b === 168) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 169 && b === 254)
+/** 页面打不开时给出可选方案（只在有证据时才打印，避免误报） */
+function printReachabilityOptions(pageUrl) {
+  console.log(yellow('  诊断：服务端浏览器根本没能打开页面（net::ERR_* / Page.goto）。'));
+  console.log(dim('        这不是 Turnstile 能力问题，是网络可达性问题。可选做法：'));
+  console.log(
+    dim(
+      [
+        `      1) 打隧道（最快，无账号）： npx --yes cloudflared tunnel --url http://localhost:${CONFIG.PROBE_PORT}`,
+        '         然后  PROBE_PUBLIC_URL=https://xxx.trycloudflare.com/probe node turnstile-probe.js',
+        '         （别用 localtunnel：loca.lt 会插一层「Tunnel Password」拦截页，widget 加载不出来）',
+        '      2) 把探测页传到公网静态托管（GitHub Pages / Cloudflare Pages），同样用 PROBE_PUBLIC_URL',
+        '      3) 在服务端那台机器上跑本脚本（服务在 Docker 里时用 PROBE_HOST=host.docker.internal）',
+        '      4) 如果页面本来就在公网（TARGET_URL），那就是对方站点直接拒绝了你的出口 IP',
+      ].join('\n'),
+    ),
   );
-}
-
-function hostOf(url) {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return '';
-  }
+  console.log(dim(`      当前尝试的地址：${pageUrl}`));
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -321,7 +330,7 @@ function record(name, ok, detail, kind = 'test') {
 }
 
 async function testServiceAlive() {
-  section('1. 服务可达性');
+  section('服务可达性');
   try {
     const root = await api('/');
     if (!root.json) {
@@ -357,30 +366,9 @@ async function testServiceAlive() {
 }
 
 async function testProbePage() {
-  section('2. 探测页');
+  section('探测页');
   const url = probeUrlFor(TEST_KEYS.PASS.sitekey);
   console.log(dim(`  服务端将访问：${url}`));
-
-  // 关键预检：服务在公网、探测页在私网 → 服务端浏览器必然 ERR_ADDRESS_UNREACHABLE
-  const serviceHost = hostOf(CONFIG.BASE_URL);
-  const probeHost = CONFIG.PROBE_PUBLIC_URL ? hostOf(CONFIG.PROBE_PUBLIC_URL) : publicHost();
-  if (isPrivateHost(probeHost) && !isPrivateHost(serviceHost)) {
-    console.log(yellow('  ⚠ 服务在公网，探测页却是私网/回环地址 —— 服务端浏览器访问不到。'));
-    console.log(
-      dim(
-        [
-          '    四个可选做法（按成本排序）：',
-          `      1) 打隧道（最快，无账号）： npx --yes cloudflared tunnel --url http://localhost:${CONFIG.PROBE_PORT}`,
-          '         它会打印一个 https://xxx.trycloudflare.com 地址，然后：',
-          '         PROBE_PUBLIC_URL=https://xxx.trycloudflare.com/probe node scripts/turnstile-probe.js',
-          '         （别用 localtunnel：loca.lt 会插一层「Tunnel Password」拦截页，widget 加载不出来）',
-          '      2) 把探测页传到公网静态托管（GitHub Pages / Cloudflare Pages），同样用 PROBE_PUBLIC_URL',
-          '      3) 把本脚本搬到服务端那台机器上跑（服务在 Docker 里时用 PROBE_HOST=host.docker.internal）',
-          '      4) 完全不折腾测试页： TARGET_URL=<某个真的带 Turnstile widget 的页面>',
-        ].join('\n'),
-      ),
-    );
-  }
 
   if (CONFIG.PROBE_PUBLIC_URL) {
     record('使用外部测试页', true, 'PROBE_PUBLIC_URL 已设置，跳过本地服务');
@@ -401,7 +389,7 @@ async function testProbePage() {
 }
 
 async function testPositiveSolve() {
-  section('3. 正例：1x 必过 key');
+  section('正例：1x 必过 key');
   const url = probeUrlFor(TEST_KEYS.PASS.sitekey);
   let r;
   try {
@@ -427,13 +415,7 @@ async function testPositiveSolve() {
 
   const desc = r.res?.errorDescription || '';
   if (isNavigationFailure(desc)) {
-    console.log(
-      yellow(
-        '  诊断：浏览器根本没能打开探测页（ERR_ADDRESS_UNREACHABLE / net::ERR_*）。\n' +
-          '        这不是 Turnstile 能力问题，是网络可达性问题：服务端看不到你本机的私网地址。\n' +
-          '        解法见上一节提示（隧道 / 公网托管 / 在服务端跑 / 改用 TARGET_URL）。',
-      ),
-    );
+    printReachabilityOptions(url);
   } else {
     console.log(
       yellow(
@@ -447,7 +429,7 @@ async function testPositiveSolve() {
 }
 
 async function testTokenAuthenticity(token) {
-  section('4. token 真实性');
+  section('token 真实性');
   if (!token) {
     record('token 形状', false, '上一步没拿到 token，跳过');
     return false;
@@ -473,7 +455,7 @@ async function testTokenAuthenticity(token) {
 }
 
 async function testNegativeControl() {
-  section('5. 反例：2x 必败 key');
+  section('反例：2x 必败 key');
   if (CONFIG.SKIP_NEGATIVE_TEST) {
     record('反例测试', true, '已通过 SKIP_NEGATIVE_TEST=1 跳过', 'info');
     return true;
@@ -521,8 +503,12 @@ async function testNegativeControl() {
 }
 
 async function testRealTarget() {
-  section('6. 真实站点（可选）');
+  section('真实站点');
   if (!CONFIG.TARGET_URL) {
+    if (CONFIG.ONLY_TARGET) {
+      record('真实站点求解', false, 'ONLY_TARGET=1 但没设 TARGET_URL，无法执行');
+      return false;
+    }
     record('真实站点求解', true, '未设置 TARGET_URL，跳过', 'info');
     return true;
   }
@@ -540,12 +526,19 @@ async function testRealTarget() {
   const ok = r.state === 'ready' && !!r.token;
   if (!ok) {
     const desc = r.res?.errorDescription || '';
-    record(
-      '真实站点求解',
-      false,
-      isNavigationFailure(desc)
-        ? `页面打不开：${desc.split('\n')[0]}`
-        : `state=${r.state} ${JSON.stringify(r.res)}`,
+    if (isNavigationFailure(desc)) {
+      record('真实站点求解', false, `页面打不开：${desc.split('\n')[0]}`);
+      printReachabilityOptions(CONFIG.TARGET_URL);
+      return false;
+    }
+    record('真实站点求解', false, `state=${r.state} ${JSON.stringify(r.res)}`);
+    console.log(
+      yellow(
+        '  提示：页面能打开但没拿到 token，常见原因：\n' +
+          '        · 该页根本没有 Turnstile widget（要填嵌了 widget 的那个页面，不是首页）\n' +
+          '        · widget 是 managed/交互式挑战，headless 过不去\n' +
+          '        · 出口 IP 被 Cloudflare 标记',
+      ),
     );
     return false;
   }
@@ -564,7 +557,7 @@ async function testRealTarget() {
 }
 
 async function testInteractive() {
-  section('7. 交互挑战：3x 强制交互 key（参考项）');
+  section('交互挑战：3x 强制交互 key（参考项）');
   if (!CONFIG.RUN_INTERACTIVE_TEST) {
     record('交互挑战', true, '默认跳过，设 RUN_INTERACTIVE_TEST=1 可开启', 'info');
     return true;
@@ -606,7 +599,8 @@ async function main() {
   console.log(dim(`  TASK_TYPE  = ${CONFIG.TASK_TYPE}`));
 
   let server = null;
-  if (!CONFIG.PROBE_PUBLIC_URL) {
+  const needProbeServer = !CONFIG.PROBE_PUBLIC_URL && !CONFIG.ONLY_TARGET;
+  if (needProbeServer) {
     try {
       server = await startProbeServer();
       console.log(dim(`  探测页     = http://${publicHost()}:${CONFIG.PROBE_PORT}/probe`));
@@ -617,6 +611,7 @@ async function main() {
       return;
     }
   }
+  if (CONFIG.TARGET_URL) console.log(dim(`  TARGET_URL = ${CONFIG.TARGET_URL}`));
 
   try {
     const alive = await testServiceAlive();
@@ -626,19 +621,25 @@ async function main() {
       return;
     }
 
-    await testProbePage();
+    if (CONFIG.ONLY_TARGET) {
+      // 只关心真实站点：跳过探测页和 1x/2x，几秒内出结果
+      await testRealTarget();
+    } else {
+      // 设了 TARGET_URL 就先打真实站点（反例要 2 分钟，别堵在前面）
+      if (CONFIG.TARGET_URL) await testRealTarget();
 
-    const token = await testPositiveSolve();
-    await testTokenAuthenticity(token);
-    await testNegativeControl();
-    await testRealTarget();
-    await testInteractive();
+      await testProbePage();
+      const token = await testPositiveSolve();
+      await testTokenAuthenticity(token);
+      await testNegativeControl();
+      await testInteractive();
+    }
   } finally {
     if (server) server.close();
   }
 
   // ── 汇总 ──
-  section('汇总');
+  banner('汇总');
   const failed = results.filter((r) => !r.ok);
   const passed = results.filter((r) => r.ok);
   for (const r of results) {
@@ -649,7 +650,12 @@ async function main() {
   console.log(`  ${green(passed.length + ' passed')}  ${failed.length ? red(failed.length + ' failed') : dim('0 failed')}`);
 
   if (failed.length === 0) {
-    console.log(green('\n结论：服务能完成 Turnstile 求解，token 通过 Cloudflare 独立校验。'));
+    const verified = results.some((r) => r.ok && r.name.includes('siteverify'));
+    if (verified) {
+      console.log(green('\n结论：服务能完成 Turnstile 求解，token 通过 Cloudflare 独立校验。'));
+    } else {
+      console.log(green('\n结论：本次检查项全部通过（未做 siteverify，结论仅限已执行的项）。'));
+    }
     console.log(dim('      真实站点通过率还取决于出口 IP 信誉与目标站点的挑战等级。'));
     process.exitCode = 0;
   } else {

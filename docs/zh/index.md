@@ -16,7 +16,7 @@ OhMyCaptcha 将 **FastAPI**、**Playwright** 与 **OpenAI-compatible 多模态�
 
 [快速开始](getting-started.md){ .md-button .md-button--primary }
 [API 参考](api-reference.md){ .md-button }
-[GitHub](https://github.com/shenhao-stu/ohmycaptcha){ .md-button }
+[GitHub](https://github.com/kyuphoenix/ohmycaptcha){ .md-button }
 
 </div>
 

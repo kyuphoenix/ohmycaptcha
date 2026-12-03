@@ -16,7 +16,7 @@ OhMyCaptcha combines **FastAPI**, **Playwright**, and **OpenAI-compatible multim
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
 [API reference](api-reference.md){ .md-button }
-[GitHub](https://github.com/shenhao-stu/ohmycaptcha){ .md-button }
+[GitHub](https://github.com/kyuphoenix/ohmycaptcha){ .md-button }
 
 </div>
 

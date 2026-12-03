@@ -24,9 +24,9 @@ The workflow logs in with the built-in `GITHUB_TOKEN` (`packages: write`) and
 pushes:
 
 ```
-ghcr.io/<owner>/<repo>:sha-abc1234
-ghcr.io/<owner>/<repo>:latest        # if enabled
-ghcr.io/<owner>/<repo>:<your-tag>    # if provided
+ghcr.io/kyuphoenix/ohmycaptcha:sha-abc1234
+ghcr.io/kyuphoenix/ohmycaptcha:latest        # if enabled
+ghcr.io/kyuphoenix/ohmycaptcha:<your-tag>    # if provided
 ```
 
 If your organization restricts package creation, allow the repository under
@@ -38,14 +38,14 @@ write access in the package settings after the first push.
 Public packages:
 
 ```bash
-docker pull ghcr.io/<owner>/<repo>:latest
+docker pull ghcr.io/kyuphoenix/ohmycaptcha:latest
 ```
 
 Private packages require a PAT with `read:packages`:
 
 ```bash
 echo "$GHCR_PAT" | docker login ghcr.io -u <your-user> --password-stdin
-docker pull ghcr.io/<owner>/<repo>:latest
+docker pull ghcr.io/kyuphoenix/ohmycaptcha:latest
 ```
 
 ## 3. Run with environment variables
@@ -60,7 +60,7 @@ docker run -d --name ohmycaptcha \
   -e LOCAL_BASE_URL=http://localhost:30000/v1 \
   -e LOCAL_MODEL=Qwen/Qwen3.5-2B \
   --restart unless-stopped \
-  ghcr.io/<owner>/<repo>:latest
+  ghcr.io/kyuphoenix/ohmycaptcha:latest
 ```
 
 Or keep everything in an env file (see the repository's `.env.example`):
@@ -68,7 +68,7 @@ Or keep everything in an env file (see the repository's `.env.example`):
 ```bash
 cp .env.example .env   # edit values
 docker run -d --name ohmycaptcha -p 8000:8000 --env-file .env \
-  ghcr.io/<owner>/<repo>:latest
+  ghcr.io/kyuphoenix/ohmycaptcha:latest
 ```
 
 Docker Compose — the repository ships a ready-made `docker-compose.yml`:

@@ -27,9 +27,9 @@
 
 <p align="center">
   <a href="README.zh-CN.md">中文说明</a> •
-  <a href="https://shenhao-stu.github.io/ohmycaptcha/">Documentation</a> •
-  <a href="https://shenhao-stu.github.io/ohmycaptcha/deployment/render/">Render Guide</a> •
-  <a href="https://shenhao-stu.github.io/ohmycaptcha/deployment/huggingface/">Hugging Face Guide</a>
+  <a href="https://github.com/kyuphoenix/ohmycaptcha/tree/main/docs">Documentation</a> •
+  <a href="https://github.com/kyuphoenix/ohmycaptcha/blob/main/docs/deployment/render.md">Render Guide</a> •
+  <a href="https://github.com/kyuphoenix/ohmycaptcha/blob/main/docs/deployment/huggingface.md">Hugging Face Guide</a>
 </p>
 
 <p align="center">
@@ -243,11 +243,11 @@ OhMyCaptcha uses two model backends — a **local model** for image tasks and a 
 
 ## 🚀 Deployment
 
-- [Local model (SGLang)](https://shenhao-stu.github.io/ohmycaptcha/deployment/local-model/) — deploy Qwen3.5-2B locally
-- [Render deployment](https://shenhao-stu.github.io/ohmycaptcha/deployment/render/)
-- [Hugging Face Spaces deployment](https://shenhao-stu.github.io/ohmycaptcha/deployment/huggingface/)
-- [Docker image via GHCR](https://shenhao-stu.github.io/ohmycaptcha/deployment/docker/) — manual workflow, config via env vars
-- [Full documentation](https://shenhao-stu.github.io/ohmycaptcha/)
+- [Local model (SGLang)](https://github.com/kyuphoenix/ohmycaptcha/blob/main/docs/deployment/local-model.md) — deploy Qwen3.5-2B locally
+- [Render deployment](https://github.com/kyuphoenix/ohmycaptcha/blob/main/docs/deployment/render.md)
+- [Hugging Face Spaces deployment](https://github.com/kyuphoenix/ohmycaptcha/blob/main/docs/deployment/huggingface.md)
+- [Docker image via GHCR](https://github.com/kyuphoenix/ohmycaptcha/blob/main/docs/deployment/docker.md) — manual workflow, config via env vars
+- [Full documentation](https://github.com/kyuphoenix/ohmycaptcha/tree/main/docs)
 
 ---
 
@@ -294,7 +294,7 @@ python -m mkdocs build --strict
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=shenhao-stu/ohmycaptcha&type=Date)](https://www.star-history.com/#shenhao-stu/ohmycaptcha&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=kyuphoenix/ohmycaptcha&type=Date)](https://www.star-history.com/#kyuphoenix/ohmycaptcha&Date)
 
 ---
 

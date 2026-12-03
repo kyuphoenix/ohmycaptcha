@@ -1,14 +1,14 @@
 site_name: OhMyCaptcha
 site_description: Self-hostable YesCaptcha-compatible captcha solver built with FastAPI, Playwright, and OpenAI-compatible multimodal models.
-site_url: https://shenhao-stu.github.io/ohmycaptcha/
-repo_url: https://github.com/shenhao-stu/ohmycaptcha
-repo_name: shenhao-stu/ohmycaptcha
+site_url: https://kyuphoenix.github.io/ohmycaptcha/
+repo_url: https://github.com/kyuphoenix/ohmycaptcha
+repo_name: kyuphoenix/ohmycaptcha
 edit_uri: edit/main/docs/
 
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/shenhao-stu/ohmycaptcha
+      link: https://github.com/kyuphoenix/ohmycaptcha
 
 extra_css:
   - stylesheets/extra.css

@@ -10,7 +10,7 @@
 #     -e CLIENT_KEY=your-client-key \
 #     -e CLOUD_BASE_URL=https://your-endpoint/v1 \
 #     -e CLOUD_API_KEY=sk-... \
-#     ghcr.io/OWNER/ohmycaptcha:latest
+#     ghcr.io/kyuphoenix/ohmycaptcha:latest
 
 # Pinned to Debian 12 (bookworm) on purpose: playwright 1.49.x ships dependency
 # lists up to Debian 12. `python:3.11-slim` now resolves to Debian 13 (trixie),

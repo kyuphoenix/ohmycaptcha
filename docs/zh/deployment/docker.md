@@ -22,9 +22,9 @@
 工作流使用内置 `GITHUB_TOKEN`（`packages: write`）登录并推送：
 
 ```
-ghcr.io/<owner>/<repo>:sha-abc1234
-ghcr.io/<owner>/<repo>:latest        # 若开启
-ghcr.io/<owner>/<repo>:<your-tag>    # 若填写
+ghcr.io/kyuphoenix/ohmycaptcha:sha-abc1234
+ghcr.io/kyuphoenix/ohmycaptcha:latest        # 若开启
+ghcr.io/kyuphoenix/ohmycaptcha:<your-tag>    # 若填写
 ```
 
 如果组织限制了包创建，请在 **Settings → Actions → General → Workflow permissions**
@@ -35,14 +35,14 @@ ghcr.io/<owner>/<repo>:<your-tag>    # 若填写
 公开包：
 
 ```bash
-docker pull ghcr.io/<owner>/<repo>:latest
+docker pull ghcr.io/kyuphoenix/ohmycaptcha:latest
 ```
 
 私有包需要带 `read:packages` 的 PAT：
 
 ```bash
 echo "$GHCR_PAT" | docker login ghcr.io -u <your-user> --password-stdin
-docker pull ghcr.io/<owner>/<repo>:latest
+docker pull ghcr.io/kyuphoenix/ohmycaptcha:latest
 ```
 
 ## 3. 通过环境变量启动
@@ -57,7 +57,7 @@ docker run -d --name ohmycaptcha \
   -e LOCAL_BASE_URL=http://localhost:30000/v1 \
   -e LOCAL_MODEL=Qwen/Qwen3.5-2B \
   --restart unless-stopped \
-  ghcr.io/<owner>/<repo>:latest
+  ghcr.io/kyuphoenix/ohmycaptcha:latest
 ```
 
 也可以把变量写进 env 文件（参考仓库里的 `.env.example`）：
@@ -65,7 +65,7 @@ docker run -d --name ohmycaptcha \
 ```bash
 cp .env.example .env   # 修改取值
 docker run -d --name ohmycaptcha -p 8000:8000 --env-file .env \
-  ghcr.io/<owner>/<repo>:latest
+  ghcr.io/kyuphoenix/ohmycaptcha:latest
 ```
 
 Docker Compose —— 仓库已内置 `docker-compose.yml`：

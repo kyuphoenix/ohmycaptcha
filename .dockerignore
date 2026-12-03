@@ -1,0 +1,40 @@
+# Git / CI
+.git
+.gitignore
+.github
+.gitattributes
+
+# Python
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.egg-info
+
+# Local runtime artifacts
+cache/
+site/
+.env
+.env.*
+!.env.example
+
+# Tests, docs tooling and IDE files (not needed inside the runtime image)
+tests
+docs
+typings
+mkdocs.yml
+pyrightconfig.json
+
+# Docker / deployment metadata
+Dockerfile
+Dockerfile.*
+.dockerignore
+docker-compose*.yml
+render.yaml
+
+# Docs & meta
+*.md
+LICENSE

@@ -1,0 +1,36 @@
+# Convenience compose file for the published GHCR image.
+#
+#   cp .env.example .env    # fill in CLIENT_KEY / CLOUD_* / LOCAL_*
+#   docker compose up -d
+#
+# Everything is injected from .env at container start; nothing is baked into the
+# image. To build locally instead of pulling, uncomment `build:`.
+
+services:
+  ohmycaptcha:
+    image: ghcr.io/shenhao-stu/ohmycaptcha:latest
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
+    container_name: ohmycaptcha
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # Safe non-secret defaults; override anything in .env
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: "8000"
+      BROWSER_HEADLESS: "true"
+    restart: unless-stopped
+    shm_size: "1gb"   # Chromium is happier with a larger /dev/shm
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('SERVER_PORT', '8000') + '/api/v1/health', timeout=4)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s

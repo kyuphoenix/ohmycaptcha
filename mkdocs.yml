@@ -71,6 +71,7 @@ plugins:
             Local Model (SGLang): Local Model (SGLang)
             Render: Render
             Hugging Face Spaces: Hugging Face Spaces
+            Docker Image (GHCR): Docker Image (GHCR)
             Agent Skill: Agent Skill
             Acceptance: Acceptance
             FAQ: FAQ
@@ -94,6 +95,7 @@ plugins:
             Local Model (SGLang): 本地模型 (SGLang)
             Render: Render
             Hugging Face Spaces: Hugging Face Spaces
+            Docker Image (GHCR): Docker Image (GHCR)
             Agent Skill: Agent Skill
             Acceptance: 验收
             FAQ: 常见问题
@@ -129,6 +131,7 @@ nav:
       - Local Model (SGLang): deployment/local-model.md
       - Render: deployment/render.md
       - Hugging Face Spaces: deployment/huggingface.md
+      - Docker Image (GHCR): deployment/docker.md
   - Agent Skill: skill.md
   - Acceptance: acceptance.md
   - FAQ: faq.md

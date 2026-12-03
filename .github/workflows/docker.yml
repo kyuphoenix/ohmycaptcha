@@ -1,0 +1,153 @@
+name: Docker Image
+
+# Manual-only workflow: Actions tab → "Docker Image" → Run workflow.
+# Builds the project image from ./Dockerfile and publishes it to GitHub
+# Container Registry (ghcr.io/<owner>/<repo>).
+#
+# Runtime configuration is NOT baked into the image — every secret/endpoint is
+# injected as an environment variable when the container starts, e.g.:
+#
+#   docker run -p 8000:8000 --env-file .env ghcr.io/OWNER/ohmycaptcha:latest
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Extra image tag (leave empty to use the short commit SHA)"
+        required: false
+        default: ""
+        type: string
+      push_latest:
+        description: "Also tag the image as `latest`"
+        required: true
+        default: true
+        type: boolean
+      platforms:
+        description: "Target platform(s) for the image"
+        required: true
+        default: "linux/amd64"
+        type: choice
+        options:
+          - "linux/amd64"
+          - "linux/amd64,linux/arm64"
+      smoke_test:
+        description: "Pull the pushed image and check /api/v1/health"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build-and-push:
+    name: Build & push to GHCR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compute image name (lowercase)
+        id: image
+        run: |
+          set -euo pipefail
+          echo "name=${REGISTRY}/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU (multi-arch)
+        if: contains(inputs.platforms, 'arm64')
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image.outputs.name }}
+          tags: |
+            type=raw,value=${{ inputs.tag }},enable=${{ inputs.tag != '' }}
+            type=sha,format=short,prefix=sha-
+            type=raw,value=latest,enable=${{ inputs.push_latest }}
+          labels: |
+            org.opencontainers.image.title=OhMyCaptcha
+            org.opencontainers.image.description=YesCaptcha-compatible captcha solver (FastAPI + Playwright + multimodal models)
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: ${{ inputs.platforms }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test image
+        if: inputs.smoke_test && contains(inputs.platforms, 'amd64')
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}:${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          docker pull "$IMAGE"
+          docker run -d --name ohmycaptcha-smoke -p 8000:8000 \
+            -e CLIENT_KEY=smoke-test-key \
+            -e CLOUD_BASE_URL=https://example.com/v1 \
+            -e CLOUD_API_KEY=sk-smoke-test \
+            "$IMAGE"
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/v1/health; then
+              echo
+              echo "Health check passed."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Container did not become healthy in time"
+          docker logs ohmycaptcha-smoke
+          exit 1
+
+      - name: Container logs
+        if: always() && inputs.smoke_test && contains(inputs.platforms, 'amd64')
+        run: docker logs ohmycaptcha-smoke || true
+
+      - name: Clean up smoke container
+        if: always() && inputs.smoke_test && contains(inputs.platforms, 'amd64')
+        run: docker rm -f ohmycaptcha-smoke || true
+
+      - name: Summary
+        run: |
+          {
+            echo "### Published image"
+            echo ""
+            echo '```'
+            echo "${{ steps.meta.outputs.tags }}"
+            echo '```'
+            echo ""
+            echo "Platforms: \`${{ inputs.platforms }}\`"
+            echo ""
+            echo "Run it with environment variables injected at startup:"
+            echo ""
+            echo '```bash'
+            echo "docker run -p 8000:8000 --env-file .env ${{ steps.image.outputs.name }}:${{ steps.meta.outputs.version }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

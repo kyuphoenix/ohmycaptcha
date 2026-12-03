@@ -1,0 +1,10 @@
+# Normalize line endings so Docker/CI files never land with CRLF.
+* text=auto
+
+Dockerfile*     text eol=lf
+.dockerignore   text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+*.sh            text eol=lf
+*.py            text eol=lf
+*.md            text eol=lf

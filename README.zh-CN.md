@@ -29,7 +29,8 @@
   <a href="README.md">English README</a> •
   <a href="https://shenhao-stu.github.io/ohmycaptcha/">在线文档</a> •
   <a href="https://shenhao-stu.github.io/ohmycaptcha/zh/deployment/render/">Render 部署指南</a> •
-  <a href="https://shenhao-stu.github.io/ohmycaptcha/zh/deployment/huggingface/">Hugging Face Spaces 指南</a>
+  <a href="https://shenhao-stu.github.io/ohmycaptcha/zh/deployment/huggingface/">Hugging Face Spaces 指南</a> •
+  <a href="https://shenhao-stu.github.io/ohmycaptcha/zh/deployment/docker/">Docker 镜像（GHCR）</a>
 </p>
 
 <p align="center">
@@ -246,6 +247,7 @@ OhMyCaptcha 使用两种模型后端 —— **本地模型**处理图像任务�
 - [本地模型 (SGLang)](https://shenhao-stu.github.io/ohmycaptcha/zh/deployment/local-model/) — 本地部署 Qwen3.5-2B
 - [Render 部署](https://shenhao-stu.github.io/ohmycaptcha/zh/deployment/render/)
 - [Hugging Face Spaces 部署](https://shenhao-stu.github.io/ohmycaptcha/zh/deployment/huggingface/)
+- [Docker 镜像（GHCR）](https://shenhao-stu.github.io/ohmycaptcha/zh/deployment/docker/) —— 手动工作流，配置全部通过环境变量注入
 - [完整文档](https://shenhao-stu.github.io/ohmycaptcha/)
 
 ---

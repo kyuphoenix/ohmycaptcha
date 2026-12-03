@@ -246,6 +246,7 @@ OhMyCaptcha uses two model backends — a **local model** for image tasks and a 
 - [Local model (SGLang)](https://shenhao-stu.github.io/ohmycaptcha/deployment/local-model/) — deploy Qwen3.5-2B locally
 - [Render deployment](https://shenhao-stu.github.io/ohmycaptcha/deployment/render/)
 - [Hugging Face Spaces deployment](https://shenhao-stu.github.io/ohmycaptcha/deployment/huggingface/)
+- [Docker image via GHCR](https://shenhao-stu.github.io/ohmycaptcha/deployment/docker/) — manual workflow, config via env vars
 - [Full documentation](https://shenhao-stu.github.io/ohmycaptcha/)
 
 ---

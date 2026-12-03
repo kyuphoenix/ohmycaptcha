@@ -1,10 +1,15 @@
-FROM python:3.11-slim
+# Render deployment image.
+# Pinned to Debian 12 (bookworm): playwright 1.49.x has no Debian 13 (trixie)
+# dependency list and its ubuntu20.04 fallback references packages that no
+# longer exist there (ttf-unifont, ttf-ubuntu-font-family).
+FROM python:3.11-slim-bookworm
 
 WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir --root-user-action=ignore -r requirements.txt
-RUN playwright install --with-deps chromium
+RUN playwright install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY . .
 

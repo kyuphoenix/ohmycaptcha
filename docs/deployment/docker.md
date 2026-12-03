@@ -126,7 +126,7 @@ Legacy names (`CAPTCHA_BASE_URL`, `CAPTCHA_API_KEY`, `CAPTCHA_MODEL`,
 
 ## 5. Image details
 
-- Base: `python:3.11-slim`
+- Base: `python:3.11-slim-bookworm` (pinned to Debian 12 — playwright 1.49.x has no Debian 13 dependency list)
 - Chromium + system libraries installed via `playwright install --with-deps chromium`
 - Runs as unprivileged user `app` (UID `10001`)
 - Built-in `HEALTHCHECK` against `/api/v1/health`

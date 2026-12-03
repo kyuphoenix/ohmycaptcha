@@ -12,7 +12,11 @@
 #     -e CLOUD_API_KEY=sk-... \
 #     ghcr.io/OWNER/ohmycaptcha:latest
 
-FROM python:3.11-slim
+# Pinned to Debian 12 (bookworm) on purpose: playwright 1.49.x ships dependency
+# lists up to Debian 12. `python:3.11-slim` now resolves to Debian 13 (trixie),
+# where `playwright install --with-deps` falls back to the ubuntu20.04 list and
+# fails on packages that no longer exist (ttf-unifont, ttf-ubuntu-font-family).
+FROM python:3.11-slim-bookworm
 
 # ── Base environment ──────────────────────────────────────────────────────────
 # PLAYWRIGHT_BROWSERS_PATH keeps Chromium in a fixed, world-readable location so
@@ -46,6 +50,8 @@ COPY --chown=app:app . .
 #
 # Secrets intentionally have NO default and must be injected at runtime:
 #   CLIENT_KEY, CLOUD_API_KEY, CLOUD_BASE_URL, LOCAL_API_KEY (optional)
+# (LOCAL_API_KEY is not declared here so the image never carries an API-key
+#  shaped ENV; the application defaults it to "EMPTY" on its own.)
 ENV SERVER_HOST=0.0.0.0 \
     SERVER_PORT=8000 \
     BROWSER_HEADLESS=true \
@@ -54,7 +60,6 @@ ENV SERVER_HOST=0.0.0.0 \
     CAPTCHA_TIMEOUT=30 \
     CLOUD_MODEL=gpt-5.4 \
     LOCAL_BASE_URL=http://localhost:30000/v1 \
-    LOCAL_API_KEY=EMPTY \
     LOCAL_MODEL=Qwen/Qwen3.5-2B
 
 # ── Unprivileged runtime user ─────────────────────────────────────────────────

@@ -123,7 +123,7 @@ docker compose up -d
 
 ## 5. 镜像细节
 
-- 基础镜像：`python:3.11-slim`
+- 基础镜像：`python:3.11-slim-bookworm`（固定 Debian 12 —— playwright 1.49.x 没有 Debian 13 的依赖清单）
 - 通过 `playwright install --with-deps chromium` 安装 Chromium 及系统依赖
 - 以非特权用户 `app`（UID `10001`）运行
 - 内置 `HEALTHCHECK`，探测 `/api/v1/health`

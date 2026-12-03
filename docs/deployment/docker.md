@@ -120,11 +120,39 @@ and reuses the image's health check.
 | `CAPTCHA_TIMEOUT` | Model timeout (seconds) | `30` |
 | `BROWSER_HEADLESS` | Run Chromium headless | `true` |
 | `BROWSER_TIMEOUT` | Page load timeout (seconds) | `30` |
+| `XVFB_SCREEN` | Virtual screen for headed mode | `1920x1080x24` |
 
 Legacy names (`CAPTCHA_BASE_URL`, `CAPTCHA_API_KEY`, `CAPTCHA_MODEL`,
 `CAPTCHA_MULTIMODAL_MODEL`) are still accepted as fallbacks.
 
-## 5. Image details
+## 5. Headed mode (better Turnstile pass rate)
+
+`BROWSER_HEADLESS=true` is the default and the lightest option. Switching to
+headed mode usually raises the pass rate on Cloudflare **managed / interactive**
+challenges, because a real window avoids the artifacts headless Chromium leaks.
+
+The container has no display, so the image ships `xvfb` and its entrypoint wraps
+the process in `xvfb-run` automatically:
+
+```bash
+docker run -d --name ohmycaptcha -p 8000:8000   -e BROWSER_HEADLESS=false   --env-file .env   ghcr.io/kyuphoenix/ohmycaptcha:latest
+```
+
+With Compose, put `BROWSER_HEADLESS=false` in `.env` (or export it before
+`docker compose up`). The virtual screen defaults to `1920x1080x24`; override it
+with `XVFB_SCREEN`.
+
+| | headless | headed + Xvfb |
+|---|---|---|
+| Startup / memory | lighter | ~1 Chromium window per solver, more RAM |
+| Non-interactive challenges | usually fine | fine |
+| Managed / interactive challenges | often fails | meaningfully better |
+| Image size | baseline | +~20 MB (xvfb) |
+
+Headed mode does not fix a bad egress IP — IP reputation still dominates.
+
+## 6. Image details
+
 
 - Base: `python:3.11-slim-bookworm` (pinned to Debian 12 — playwright 1.49.x has no Debian 13 dependency list)
 - Chromium + system libraries installed via `playwright install --with-deps chromium`

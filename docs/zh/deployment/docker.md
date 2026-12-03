@@ -117,11 +117,37 @@ docker compose up -d
 | `CAPTCHA_TIMEOUT` | 模型超时（秒） | `30` |
 | `BROWSER_HEADLESS` | 是否无头运行 Chromium | `true` |
 | `BROWSER_TIMEOUT` | 页面加载超时（秒） | `30` |
+| `XVFB_SCREEN` | 有头模式的虚拟屏幕分辨率 | `1920x1080x24` |
 
 旧变量名（`CAPTCHA_BASE_URL`、`CAPTCHA_API_KEY`、`CAPTCHA_MODEL`、
 `CAPTCHA_MULTIMODAL_MODEL`）仍作为回退兼容。
 
-## 5. 镜像细节
+## 5. 有头模式（提高 Turnstile 通过率）
+
+`BROWSER_HEADLESS=true` 是默认值，也是最轻的选择。切到有头模式通常能提高
+Cloudflare **managed / 交互式**挑战的通过率，因为真实窗口不带 headless
+Chromium 泄漏的那些特征。
+
+容器里没有显示器，所以镜像内置了 `xvfb`，entrypoint 会自动用 `xvfb-run` 包一层：
+
+```bash
+docker run -d --name ohmycaptcha -p 8000:8000   -e BROWSER_HEADLESS=false   --env-file .env   ghcr.io/kyuphoenix/ohmycaptcha:latest
+```
+
+用 Compose 的话，把 `BROWSER_HEADLESS=false` 写进 `.env`（或在 `docker compose up`
+之前 export）。虚拟屏幕默认 `1920x1080x24`，可用 `XVFB_SCREEN` 覆盖。
+
+| | headless | headed + Xvfb |
+|---|---|---|
+| 启动 / 内存 | 更轻 | 每个 solver 多一个 Chromium 窗口，内存更高 |
+| 非交互式挑战 | 通常没问题 | 没问题 |
+| managed / 交互式挑战 | 经常失败 | 明显更好 |
+| 镜像体积 | 基线 | +约 20 MB（xvfb） |
+
+有头模式**不能**解决出口 IP 差的问题 —— IP 信誉仍然是主导因素。
+
+## 6. 镜像细节
+
 
 - 基础镜像：`python:3.11-slim-bookworm`（固定 Debian 12 —— playwright 1.49.x 没有 Debian 13 的依赖清单）
 - 通过 `playwright install --with-deps chromium` 安装 Chromium 及系统依赖

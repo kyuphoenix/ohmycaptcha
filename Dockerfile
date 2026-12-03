@@ -41,6 +41,19 @@ RUN playwright install --with-deps chromium \
     && chmod -R a+rX /ms-playwright \
     && rm -rf /var/lib/apt/lists/*
 
+# ── Xvfb ─────────────────────────────────────────────────────────────────────
+# Only used when BROWSER_HEADLESS=false: headed Chromium needs an X display.
+# See docker/entrypoint.sh.
+# xauth is required by xvfb-run to create the auth cookie; --no-install-recommends
+# would otherwise drop it (the xvfb package only Recommends it).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends xvfb xauth \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── Entrypoint (adds Xvfb wrapper for headed mode) ────────────────────────────
+COPY --chown=app:app docker/entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
 # ── Application code ──────────────────────────────────────────────────────────
 COPY --chown=app:app . .
 
@@ -70,4 +83,6 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('SERVER_PORT', '8000') + '/api/v1/health', timeout=4)"
 
+# Set BROWSER_HEADLESS=false to run headed under Xvfb (better Turnstile pass rate).
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["python", "main.py"]

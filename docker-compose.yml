@@ -21,7 +21,11 @@ services:
       # Safe non-secret defaults; override anything in .env
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: "8000"
-      BROWSER_HEADLESS: "true"
+      # true = headless (lightest). false = headed under Xvfb, which gets a
+      # noticeably better Turnstile pass rate on managed/interactive challenges.
+      BROWSER_HEADLESS: "${BROWSER_HEADLESS:-true}"
+      # Only relevant when BROWSER_HEADLESS=false
+      XVFB_SCREEN: "${XVFB_SCREEN:-1920x1080x24}"
     restart: unless-stopped
     shm_size: "1gb"   # Chromium is happier with a larger /dev/shm
     healthcheck:
